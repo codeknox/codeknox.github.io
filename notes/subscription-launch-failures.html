@@ -57,7 +57,7 @@
 
     <p>Sandbox and production behave differently in ways that are easy to miss. Receipt validation timing, server notification delivery, subscription state transitions — the mechanics are similar enough to create false confidence, but different enough to hide real bugs.</p>
 
-    <p>The most common version: a purchase flow that works perfectly in test, where the entitlement logic behaves correctly, and then in production the timing between purchase confirmation and entitlement delivery is slightly different. The user buys, sees a spinner for too long, taps away, and now has a charge but no access. Support ticket incoming.</p>
+    <p>The most common version: a purchase flow that works perfectly in test, where the entitlement logic behaves correctly, and then in production the timing between purchase confirmation and entitlement delivery is slightly different. The user buys, sees a spinner for too long, taps away, and now has a charge but no access.</p>
 
     <p>The fix isn't "test more in sandbox." It's understanding exactly where sandbox and production diverge and building the launch plan around those gaps.</p>
 
@@ -118,7 +118,7 @@
       <li>Alerts on any of the above dropping below a threshold</li>
     </ul>
 
-    <p>Without this, the team is flying blind on the one feature that directly touches money. And "flying blind on revenue" is not a phrase that makes CTOs comfortable.</p>
+    <p>Without this, the team is flying blind on a revenue-critical feature.</p>
 
     <h2>These are solvable</h2>
 
