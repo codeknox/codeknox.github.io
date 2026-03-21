@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5 things that quietly break mobile subscription launches | Code Knox</title>
+  <meta name="description" content="The failure modes usually aren't in the paywall UI. They're in rollout, entitlement logic, environment drift, and weak observability.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta property="og:title" content="5 things that quietly break mobile subscription launches">
+  <meta property="og:description" content="The failure modes usually aren't in the paywall UI. They're in rollout, entitlement logic, environment drift, and weak observability.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://codeknox.github.io/notes/subscription-launch-failures">
+  <meta property="og:image" content="https://codeknox.github.io/assets/logo-knox.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .note-header { padding: 2rem 0 0; }
+    .note-header a { color: var(--muted); text-decoration: none; font-size: 0.85rem; }
+    .note-header a:hover { color: var(--accent); }
+    .note-title { padding: 1.5rem 0 0.5rem; }
+    .note-title h1 { font-size: 1.6rem; font-weight: 700; color: var(--fg-bright); line-height: 1.3; }
+    .note-subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; line-height: 1.5; }
+    .note-body h2 { font-size: 1.1rem; font-weight: 600; color: var(--fg-bright); margin-top: 2.5rem; margin-bottom: 0.75rem; }
+    .note-body p { margin-bottom: 1rem; line-height: 1.7; }
+    .note-body ul { padding-left: 1.25rem; margin-bottom: 1rem; }
+    .note-body li { margin-bottom: 0.4rem; line-height: 1.6; }
+    .note-close { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+    .note-close p { color: var(--muted); font-size: 0.9rem; }
+    .note-close a { color: var(--accent); text-decoration: none; }
+    .note-close a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="note-header">
+    <a href="/">← Code Knox</a>
+  </div>
+
+  <div class="note-title">
+    <h1>5 things that quietly break mobile subscription launches</h1>
+  </div>
+  <p class="note-subtitle">The failure modes usually aren't in the paywall UI. They're in rollout, entitlement logic, environment drift, and weak observability.</p>
+
+  <div class="note-body">
+
+    <p>Most subscription launch failures don't look like failures at first. The paywall renders. The purchase button works. In sandbox testing, everything behaves. The team feels ready.</p>
+
+    <p>Then the launch goes out, and the problems start showing up — not as crashes, but as support tickets, revenue gaps, and user confusion that's hard to trace back to a root cause.</p>
+
+    <p>These are the five things I see break subscription launches most often. None of them are about the paywall UI.</p>
+
+    <h2>1. Environment parity is weaker than the team thinks</h2>
+
+    <p>Sandbox and production behave differently in ways that are easy to miss. Receipt validation timing, server notification delivery, subscription state transitions — the mechanics are similar enough to create false confidence, but different enough to hide real bugs.</p>
+
+    <p>The most common version: a purchase flow that works perfectly in test, where the entitlement logic behaves correctly, and then in production the timing between purchase confirmation and entitlement delivery is slightly different. The user buys, sees a spinner for too long, taps away, and now has a charge but no access. Support ticket incoming.</p>
+
+    <p>The fix isn't "test more in sandbox." It's understanding exactly where sandbox and production diverge and building the launch plan around those gaps.</p>
+
+    <h2>2. Product-to-entitlement mapping is too easy to misconfigure</h2>
+
+    <p>The relationship between what the user buys (a store product) and what they get (an entitlement / feature unlock) sounds simple. In practice, it accumulates complexity fast — especially across iOS and Android, with different product IDs, different store behaviors, and sometimes different product structures.</p>
+
+    <p>The problem isn't that the mapping is technically hard. It's that it's easy to get slightly wrong, and slightly wrong means some users buy a thing and don't get the right access. Or get access to something they didn't buy. Or get access that doesn't renew correctly.</p>
+
+    <p>These bugs are silent. The user doesn't crash. The app doesn't error. The revenue looks fine until someone checks entitlement accuracy — and most teams don't have a way to check that systematically.</p>
+
+    <h2>3. The purchase flow works, but the unlock path is fragile</h2>
+
+    <p>Teams test the happy path: user taps buy, purchase succeeds, content unlocks. That works.</p>
+
+    <p>What often doesn't work:</p>
+
+    <ul>
+      <li>Restoration after reinstall — does the user get their subscription back?</li>
+      <li>Cross-device unlock — if they bought on iOS, does Android know?</li>
+      <li>Grace period and billing retry behavior — what happens during a payment failure?</li>
+      <li>Upgrade/downgrade transitions — does switching tiers actually work?</li>
+      <li>Family sharing and multi-account scenarios</li>
+    </ul>
+
+    <p>Each of these is an edge case individually. Together, they represent the majority of subscription support tickets. And they're almost never tested as thoroughly as the initial purchase flow.</p>
+
+    <h2>4. Rollout and rollback plans are missing or vague</h2>
+
+    <p>A subscription change is one of the highest-stakes changes a mobile team ships. It directly touches revenue. A bad rollout can mean lost subscriptions, incorrect charges, or broken entitlements — all of which are expensive to fix after the fact.</p>
+
+    <p>Despite that, many subscription launches go out the same way any other feature ships: merge, submit, release to 100%, hope for the best.</p>
+
+    <p>What's usually missing:</p>
+
+    <ul>
+      <li>A phased rollout plan — not just "staged rollout on" but actual percentage gates with hold periods</li>
+      <li>Defined metrics that would trigger a rollout pause — subscription purchase success rate, entitlement verification rate, revenue per user delta</li>
+      <li>A rollback plan that accounts for the fact that subscription state changes can't always be undone cleanly</li>
+      <li>Clear ownership of the go/no-go decision at each rollout stage</li>
+    </ul>
+
+    <p>Subscriptions are the one feature where "we'll fix it in the next release" can mean "we'll fix it after users have been incorrectly billed for a week."</p>
+
+    <h2>5. The team can't actually see subscription failure in production</h2>
+
+    <p>This is the one that makes all the others worse.</p>
+
+    <p>Most mobile teams have crash reporting and basic analytics. Very few have subscription-specific observability. That means when something goes wrong with entitlements, renewals, or purchase flow behavior in production, the team doesn't find out from telemetry — they find out from support tickets, days later.</p>
+
+    <p>The minimum viable subscription observability usually includes:</p>
+
+    <ul>
+      <li>Purchase attempt vs. purchase success rate (by product, by platform)</li>
+      <li>Entitlement verification success rate after purchase</li>
+      <li>Restoration success rate</li>
+      <li>Revenue reconciliation between client events and server records</li>
+      <li>Alerts on any of the above dropping below a threshold</li>
+    </ul>
+
+    <p>Without this, the team is flying blind on the one feature that directly touches money. And "flying blind on revenue" is not a phrase that makes CTOs comfortable.</p>
+
+    <h2>These are solvable</h2>
+
+    <p>None of these problems require a rewrite. Most don't even require new infrastructure. They require a focused launch-readiness pass that specifically looks at subscription failure modes — not just "does the paywall render."</p>
+
+    <p>The teams that ship subscriptions confidently aren't the ones with the best code. They're the ones that did a serious launch-readiness review before rollout, caught the silent failure modes early, and built enough observability to know whether the launch is working within hours, not days.</p>
+
+  </div>
+
+  <div class="note-close">
+    <p>Code Knox helps mobile teams ship risky launches more safely — including subscription rollouts, release reliability, and AI feature production readiness.</p>
+    <p><a href="/">See how I help</a> · <a href="mailto:codeknox@outlook.com">codeknox@outlook.com</a></p>
+  </div>
+
+  <div class="footer">Code Knox — Independent mobile architecture and launch-risk advisory</div>
+
+</div>
+
+</body>
+</html>
